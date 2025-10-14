@@ -1,11 +1,12 @@
 import Header from "./Header/Header";
-import Futter from "./Futter";
-import Container from '/container/Container'
+import Footer from "../futter/Futter";
+import Container from "./contener/Container";
 import Logo from "./logo";
 import LogoutBtn from "./Header/LogoutBtn";
+import RTE from "./RTE";
 export {
     Header,
-    Futter,
+    Footer,
     Container,
     Logo,
     LogoutBtn

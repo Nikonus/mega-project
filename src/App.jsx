@@ -3,9 +3,8 @@ import { useDispatch } from "react-redux";
 import { Outlet } from "react-router-dom";
 import authService from "./appwrite/auth";
 import { login, logout } from "./store/authslice";
-import Headers from "./components/Header/Header";
-
-import Futter from "./components/Header/Futter";
+import { Header } from "./components/indecs";
+import Footer from "./futter/Futter";
 
 
 
