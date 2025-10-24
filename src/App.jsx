@@ -5,6 +5,8 @@ import authService from "./appwrite/auth";
 import { login, logout } from "./store/authslice";
 import { Header } from "./components/indecs";
 import Footer from "./futter/Futter";
+import EditPost from './components/pages/EditPost';
+
 
 
 
@@ -36,7 +38,7 @@ export default function App() {
         <main>
         todo  {/* <Outlet /> */}
         </main>
-        <Futter />
+        <Footer />
       </div>
     </div>
   );

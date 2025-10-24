@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import authService from "../appwrite/auth";
 import { Link, useNavigate } from "react-router-dom";
-import { Login } from "../store/authslice";
+import { login } from "../store/authslice";
+
 import { Button, Input, Logo } from "./indecs";
 import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";

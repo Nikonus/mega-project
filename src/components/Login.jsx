@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login as authLogin } from "../store/authslice";
-import { Button, input, Logo } from "./indecs";
+import { Button, Input, Logo } from "./indecs";
 import { useDispatch } from "react-redux";
 import authService from "../appwrite/auth";
-import { useForm } from "react-router-dom";
+import { useForm } from "react-hook-form";
 function Login() {
   const naviget = useNavigate();
   const dispatch = useDispatch();
