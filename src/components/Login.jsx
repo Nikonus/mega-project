@@ -1,83 +1,51 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { login as authLogin } from "../store/authslice";
-import { Button, Input, Logo } from "./indecs";
 import { useDispatch } from "react-redux";
-import authService from "../appwrite/auth";
 import { useForm } from "react-hook-form";
-function Login() {
-  const naviget = useNavigate();
-  const dispatch = useDispatch();
-  const { register, HandSubmit } = useForm();
-  const [error, setError] = useState("");
+import { login as setLogin } from "../store/authslice";
+import authService from "../appwrite/auth";
+import { Button, Input, Logo } from "./indecs";
 
-  const Login = async (data) => {
+export default function Login() {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const { register, handleSubmit } = useForm();
+
+  const onSubmit = async (data) => {
     setError("");
+    setSubmitting(true);
     try {
-      const session = await authService.login(data);
-      if (session) {
-        const userData = await authService.getCurrentUser();
-        if (userData) dispatch(authLogin(userData));
-        naviget("/");
-      }
-    } catch (error) {
-      setError(error.massage);
+      await authService.login(data);
+      const userData = await authService.getCurrentUser();
+      if (!userData) throw new Error("Login succeeded, but the user session could not be loaded.");
+      dispatch(setLogin({ userData }));
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err?.message || "Unable to sign in. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center w-full">
-      <div
-        className={`mx-auto w-full max-w-lg bg-gray-100 rounded-xl p-10 not-even:border-black/10`}
-      >
-        <div className="mb-2 flex justify-center">
-            <span className="inline-block w-full max-w-[100px]">
-                <Logo width="100%"/>
-            </span>
-        </div>
-        <h2 className="text-center text-2xl font-bold leading-tight"> Sing in to your account</h2>
-        <p className="mt-2 text-center text-base text-black/60">
-        Don&apos;t have any account ?&nbsp;
-        <Link 
-         to="/signup"
-         className="font-medium text-primary transition-all duration-200 hover:underline"> Sign Up
-       
-        
-        </Link>
+    <section className="flex w-full justify-center px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="mb-6 flex justify-center"><Logo width="100px" /></div>
+        <h1 className="text-center text-2xl font-bold text-slate-900">Sign in</h1>
+        <p className="mt-2 text-center text-sm text-slate-600">
+          New here? <Link className="font-semibold text-blue-600 hover:underline" to="/signup">Create an account</Link>
         </p>
-        {error && <p className="text-red-600 mt-8 text-center">{error}</p>}
-        <form action="" onSubmit={HandSubmit(Login)} className="mt-8">
-            <div className="space-y-5">
-              <input  
-              label="Email :"
-              placeholder="Enter your email"
-              type="email"
-              {...register("email", {
-                required:true,
-                validate:{
-                    matchPatern:(value)=> /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(value) ||"Email must be a vailid address"
-
-                }
-              })}
-
-              
-              />
-              <Input
-              label="Password"
-              type="password"
-              placeholder="Enter your password "
-              {...register("password",{
-                required:true
-              })}
-              />
-              <button type="submit"> Sign in</button>
-
-
-            </div>
+        {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-5">
+          <Input label="Email" type="email" autoComplete="email" placeholder="you@example.com" {...register("email", { required: "Email is required" })} />
+          <Input label="Password" type="password" autoComplete="current-password" placeholder="Enter your password" {...register("password", { required: "Password is required" })} />
+          <Button type="submit" disabled={submitting} className="w-full">
+            {submitting ? "Signing in…" : "Sign in"}
+          </Button>
         </form>
       </div>
-    </div>
+    </section>
   );
 }
-
-export default Login;

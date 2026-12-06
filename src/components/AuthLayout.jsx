@@ -1,28 +1,16 @@
-import React, { Children, useEffect } from 'react'
-import { useState } from 'react'
-import { useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
- export default function Protected({childer ,authentication=true}
- ) {
+import { Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 
-    const navigate = useNavigate()
-    const [loader , setloader] = useState(true)
-    const authStatus = useSelector(state=> state.auth.status)
+export default function AuthLayout({ children, authentication = true }) {
+  const authStatus = useSelector((state) => state.auth.status);
 
-    useEffect(() => {
-      if (authentication && authStatus !== authentication) {
-        navigate("/login")
-        
-      } else if(!authentication && authStatus !== authentication){
-        navigate("/")
-      }
-    setloader(false)
-    
-    }, [authStatus , navigate, authentication])
-    
+  if (authentication && !authStatus) {
+    return <Navigate to="/login" replace />;
+  }
 
-  return loader ? <h1>
-    Loading...
-  </h1> : <>{Children}</>
+  if (!authentication && authStatus) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
 }
-

@@ -1,96 +1,52 @@
-import React, { useState } from "react";
-import authService from "../appwrite/auth";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { login } from "../store/authslice";
-
-import { Button, Input, Logo } from "./indecs";
-import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
-function Signup() {
-  const navigate = useNavigate();
-  const [error, setError] = useState("");
-  const dispatch = useDispatch();
-  const [register, HandleSubmit] = useForm();
+import { useForm } from "react-hook-form";
+import { login as setLogin } from "../store/authslice";
+import authService from "../appwrite/auth";
+import { Button, Input, Logo } from "./indecs";
 
-  const create = async (data) => {
+export default function Signup() {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const { register, handleSubmit } = useForm();
+
+  const onSubmit = async (data) => {
     setError("");
+    setSubmitting(true);
     try {
-      const userData = await authService.createAccount(data);
-      if (userData) {
-        const userData = await authService.getCurrentUser;
-        if (userData) dispatch(Login(userData));
-        navigate("/");
-      }
-    } catch (error) {
-      setError(error.massage);
+      await authService.createAccount(data);
+      const userData = await authService.getCurrentUser();
+      if (!userData) throw new Error("Account created, but the session could not be loaded. Please sign in.");
+      dispatch(setLogin({ userData }));
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err?.message || "Unable to create your account. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
+
   return (
-    <div className="flex items-center  justify-center">
-      <div
-        className={`mx-auto w-full max-w-lg bg-gray-100 rounded-xl p-10  border border-black/10`}
-      >
-        <div className="mb-2 flex justify-center">
-          <span className="inline-block w-full max-w-[100px]">
-            <logo width="100px" />
-          </span>
-        </div>
-        <h2 className="text-center text-2xl font-bold leading-tight">
-          {" "}
-          Sing in to your account
-        </h2>
-        <p className="mt-2 text-center text-base text-black/60">
-          Don&apos;t have any account ?&nbsp;
-          <Link
-            to="/signup"
-            className="font-medium text-primary transition-all duration-200 hover:underline"
-          >
-            {" "}
-            Sign Up
-          </Link>
+    <section className="flex w-full justify-center px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="mb-6 flex justify-center"><Logo width="100px" /></div>
+        <h1 className="text-center text-2xl font-bold text-slate-900">Create your account</h1>
+        <p className="mt-2 text-center text-sm text-slate-600">
+          Already registered? <Link to="/login" className="font-semibold text-blue-600 hover:underline">Sign in</Link>
         </p>
-        {error && <p className="text-red-600 mt-8 text-center">{error}</p>}
-
-        <form onSubmit={HandleSubmit(create)}>
-          <div className="space-y-5">
-            <Input
-              lable="Full Name :"
-              placeholder="Enter your full name "
-              {...register("home", {
-                requred: true,
-              })}
-            />
-
-            <input
-              label="Email :"
-              placeholder="Enter your email"
-              type="email"
-              {...register("email", {
-                required: true,
-                validate: {
-                  matchPatern: (value) =>
-                    /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(
-                      value
-                    ) || "Email must be a vailid address",
-                },
-              })}
-            />
-
-             <Input
-              label="Password"
-              type="password"
-              placeholder="Enter your password "
-              {...register("password",{
-                required:true
-              })}
-              />
-             <Button       type="submit"
-              className="w-full"> Create Account</Button>
-          </div>
+        {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-5">
+          <Input label="Full name" autoComplete="name" placeholder="Your name" {...register("name", { required: "Name is required" })} />
+          <Input label="Email" type="email" autoComplete="email" placeholder="you@example.com" {...register("email", { required: "Email is required" })} />
+          <Input label="Password" type="password" autoComplete="new-password" placeholder="At least 8 characters" {...register("password", { required: "Password is required", minLength: { value: 8, message: "Use at least 8 characters" } })} />
+          <Button type="submit" disabled={submitting} className="w-full">
+            {submitting ? "Creating account…" : "Create account"}
+          </Button>
         </form>
       </div>
-    </div>
+    </section>
   );
 }
-
-export default Signup;

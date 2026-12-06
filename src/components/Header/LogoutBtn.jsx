@@ -1,25 +1,33 @@
-import React from 'react'
-import { useDispatch } from 'react-redux'
-import authService from '../../appwrite/auth'
-import { logout } from '../../store/authslice';
+import { useState } from "react";
+import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import authService from "../../appwrite/auth";
+import { logout } from "../../store/authslice";
 
-function LogoutBtn() {
+export default function LogoutBtn() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
 
-  const LogoutHandler = () => {
-    authService.logout()
-      .then(() => dispatch(logout()))
-      .catch((err) => console.log("Logout failed", err));
-  }
+  const handleLogout = async () => {
+    if (loading) return;
+    setLoading(true);
+    const success = await authService.logout();
+    if (success) {
+      dispatch(logout());
+      navigate("/login", { replace: true });
+    }
+    setLoading(false);
+  };
 
   return (
     <button
-      onClick={LogoutHandler}
-      className='inline-block px-6 py-2 duration-200 hover:bg-blue-100 rounded-full'
+      type="button"
+      onClick={handleLogout}
+      disabled={loading}
+      className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
     >
-      Logout
+      {loading ? "Signing out…" : "Sign out"}
     </button>
-  )
+  );
 }
-
-export default LogoutBtn

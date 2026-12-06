@@ -1,54 +1,40 @@
-import React from "react";
-import { Container, Logo, LogoutBtn } from "../indecs";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useSelector } from "react-redux";
+import Container from "../contener/Container";
+import Logo from "../Logo";
+import LogoutBtn from "./LogoutBtn";
 
-function Header() {
+export default function Header() {
   const authStatus = useSelector((state) => state.auth.status);
-  const navigate = useNavigate();
-
   const navItems = [
-    { name: "Home", slug: "/", active: true },
-    { name: "Login", slug: "/login", active: !authStatus },
-    { name: "Signup", slug: "/signup", active: !authStatus },
-    { name: "All Post", slug: "/all-post", active: authStatus },
-    { name: "Add-Post", slug: "/add-post", active: authStatus },
+    { name: "Home", to: "/" },
+    ...(authStatus
+      ? [{ name: "All posts", to: "/all-posts" }, { name: "Write", to: "/add-post" }]
+      : [{ name: "Sign in", to: "/login" }, { name: "Create account", to: "/signup" }]),
   ];
 
   return (
-    <header className="py-3 shadow bg-gray-500">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
       <Container>
-        <nav className="flex">
-          <div className="mr-4">
-            <Link to="/">
-              <Logo width="70px" />
-            </Link>
+        <nav className="flex min-h-16 items-center gap-6">
+          <Link to="/" aria-label="Home" className="shrink-0"><Logo width="64px" /></Link>
+          <div className="ml-auto flex items-center gap-1 sm:gap-3">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/"}
+                className={({ isActive }) =>
+                  `rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`
+                }
+              >
+                {item.name}
+              </NavLink>
+            ))}
+            {authStatus && <LogoutBtn />}
           </div>
-          <ul className="flex ml-auto">
-            {navItems.map(
-              (item) =>
-                item.active && (
-                  <li key={item.name}>
-                    <button
-                      onClick={() => navigate(item.slug)}
-                      className="inline-block px-6 py-2 duration-200 hover:bg-blue-100 rounded-full"
-                    >
-                      {item.name}
-                    </button>
-                  </li>
-                )
-            )}
-            {authStatus && (
-              <li>
-                <LogoutBtn />
-              </li>
-            )}
-          </ul>
         </nav>
       </Container>
     </header>
   );
 }
-
-export default Header;
-

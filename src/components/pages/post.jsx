@@ -1,67 +1,77 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
+import parse from "html-react-parser";
 import appwriteService from "../../appwrite/config";
 import { Container, Button } from "../indecs";
-import parse from "html-react-parser";
-import { useSelector } from "react-redux";
 
 export default function Post() {
-    const [post, setPost] = useState(null);
-    const { slug } = useParams();
-    const navigate = useNavigate();
+  const [post, setPost] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const userData = useSelector((state) => state.auth.userData);
+  const isAuthor = Boolean(post && userData && post.userId === userData.$id);
 
-    const userData = useSelector((state) => state.auth.userData);
+  useEffect(() => {
+    let mounted = true;
+    appwriteService.getPost(slug).then((result) => {
+      if (!mounted) return;
+      if (result) setPost(result);
+      else navigate("/", { replace: true });
+    }).finally(() => {
+      if (mounted) setLoading(false);
+    });
+    return () => { mounted = false; };
+  }, [slug, navigate]);
 
-    const isAuthor = post && userData ? post.userId === userData.$id : false;
+  const deletePost = async () => {
+    if (!post || !isAuthor || deleting) return;
+    if (!window.confirm("Delete this post permanently?")) return;
 
-    useEffect(() => {
-        if (slug) {
-            appwriteService.getPost(slug).then((post) => {
-                if (post) setPost(post);
-                else navigate("/");
-            });
-        } else navigate("/");
-    }, [slug, navigate]);
+    setDeleting(true);
+    const deleted = await appwriteService.deletePost(post.$id);
+    if (deleted) {
+      if (post.featuredImage) await appwriteService.deleteFile(post.featuredImage);
+      navigate("/", { replace: true });
+    } else {
+      setDeleting(false);
+    }
+  };
 
-    const deletePost = () => {
-        appwriteService.deletePost(post.$id).then((status) => {
-            if (status) {
-                appwriteService.deleteFile(post.featuredImage);
-                navigate("/");
-            }
-        });
-    };
+  if (loading) return <p className="py-16 text-center text-slate-500">Loading post…</p>;
+  if (!post) return null;
 
-    return post ? (
-        <div className="py-8">
-            <Container>
-                <div className="w-full flex justify-center mb-4 relative border rounded-xl p-2">
-                    <img
-                        src={appwriteService.getFilePreview(post.featuredImage)}
-                        alt={post.title}
-                        className="rounded-xl"
-                    />
-
-                    {isAuthor && (
-                        <div className="absolute right-6 top-6">
-                            <Link to={`/edit-post/${post.$id}`}>
-                                <Button bgColor="bg-green-500" className="mr-3">
-                                    Edit
-                                </Button>
-                            </Link>
-                            <Button bgColor="bg-red-500" onClick={deletePost}>
-                                Delete
-                            </Button>
-                        </div>
-                    )}
-                </div>
-                <div className="w-full mb-6">
-                    <h1 className="text-2xl font-bold">{post.title}</h1>
-                </div>
-                <div className="browser-css">
-                    {parse(post.content)}
-                    </div>
-            </Container>
+  return (
+    <article className="py-10">
+      <Container>
+        <div className="mx-auto max-w-4xl">
+          {post.featuredImage && (
+            <img
+              src={appwriteService.getFilePreview(post.featuredImage)}
+              alt={post.title}
+              className="mb-8 max-h-[520px] w-full rounded-2xl object-cover"
+            />
+          )}
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{post.title}</h1>
+            {isAuthor && (
+              <div className="flex gap-2">
+                <Link to={`/edit-post/${post.$id}`}>
+                  <Button type="button">Edit</Button>
+                </Link>
+                <Button type="button" bgColor="bg-red-600" onClick={deletePost} disabled={deleting}>
+                  {deleting ? "Deleting…" : "Delete"}
+                </Button>
+              </div>
+            )}
+          </div>
+          <div className="prose max-w-none leading-7 text-slate-700">
+            {parse(post.content || "")}
+          </div>
         </div>
-    ) : null;
+      </Container>
+    </article>
+  );
 }

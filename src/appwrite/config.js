@@ -1,153 +1,114 @@
+import { Client, Databases, ID, Query, Storage } from "appwrite";
 import conf from "../conf/conf";
-import { Client, ID, Databases, Storage, Query } from "appwrite";
 
-export class Service {
+class AppwriteService {
   client = new Client();
   databases;
-  bucket;
+  storage;
 
   constructor() {
     this.client
       .setEndpoint(conf.appwriteurl)
-      .setEndpoint(conf.appwriteprojectid);
+      .setProject(conf.appwriteprojectid);
+
     this.databases = new Databases(this.client);
-    this.bucket = new bucket(this.client);
+    this.storage = new Storage(this.client);
   }
 
   async createPost({ title, slug, content, featuredImage, status, userId }) {
     try {
       return await this.databases.createDocument(
-        conf.appwriteCOLLECTIONID,
         conf.appwritedatabaseid,
-        slug,
-        {
-          title,
-          content,
-          featuredImage,
-          status,
-          userId,
-        }
+        conf.appwriteCOLLECTIONID,
+        slug || ID.unique(),
+        { title, content, featuredImage, status, userId }
       );
     } catch (error) {
-      console.log("Appwrite serive:: creatpost::error", error);
+      console.error("Appwrite createPost:", error);
+      return null;
     }
   }
 
-  async updatePost(slug, { title, content, featuredImage, status }) {
+  async updatePost(documentId, { title, content, featuredImage, status }) {
     try {
-      return 
-        await this.databases.
-        updateDocument(
-          conf.appwriteCOLLECTIONID,
-          conf.appwritedatabaseid,
-          slug,
-          {
-            title,
-            content,
-            featuredImage,
-            status
-          }
-        
+      return await this.databases.updateDocument(
+        conf.appwritedatabaseid,
+        conf.appwriteCOLLECTIONID,
+        documentId,
+        { title, content, featuredImage, status }
       );
     } catch (error) {
-      console.log("appwrite servie:: updatePost::", error);
+      console.error("Appwrite updatePost:", error);
+      return null;
     }
   }
-  async deletePost(slug){
+
+  async deletePost(documentId) {
     try {
-        await this.databases.deleteDocument(
-            conf.appwriteCOLLECTIONID,
-            conf.appwriteCOLLECTIONID,
-            sluf,
-            {
-            title,
-            content,
-            featuredImage,
-            status
-            }
-   
-        )
-        return true
+      await this.databases.deleteDocument(
+        conf.appwritedatabaseid,
+        conf.appwriteCOLLECTIONID,
+        documentId
+      );
+      return true;
     } catch (error) {
-        console.log('Appwrite service:: deletePost::',error);
-        return false
-        
+      console.error("Appwrite deletePost:", error);
+      return false;
     }
   }
-  async getPost(slug){
+
+  async getPost(documentId) {
     try {
-
-        return await this.databases.getDocument(
-            conf.appwriteCOLLECTIONID,
-            conf.appwriteprojectid,
-            slug,
-            
-        )
-        
+      return await this.databases.getDocument(
+        conf.appwritedatabaseid,
+        conf.appwriteCOLLECTIONID,
+        documentId
+      );
     } catch (error) {
-       console.log('Appwrite service:: getPost ::', error) 
-       return false
+      console.error("Appwrite getPost:", error);
+      return null;
     }
   }
 
-
-    async listOfPost(queries =[Query.equal("status", "active")]){
+  async getPosts(queries = [Query.equal("status", "active")]) {
     try {
-
-        return await this.databases.listDocument(
-            conf.appwriteCOLLECTIONID,
-            conf.appwriteprojectid,
-            queries
-            
-        )
-        
+      return await this.databases.listDocuments(
+        conf.appwritedatabaseid,
+        conf.appwriteCOLLECTIONID,
+        queries
+      );
     } catch (error) {
-       console.log('Appwrite service:: getPost ::', error) 
-       return false
+      console.error("Appwrite getPosts:", error);
+      return null;
     }
   }
 
-
-
-//   file upload services 
-
-async uploadingFile(file){
-     try {
-        return await this.bucket.createFile(
-            conf.appwritebucketid,
-            ID.unique(),
-            file
-        )
-        return true
+  async uploadFile(file) {
+    if (!file) return null;
+    try {
+      return await this.storage.createFile(conf.appwritebucketid, ID.unique(), file);
     } catch (error) {
-        console.log("Appwrite service :: deleteFile::" , error)
-        return false
+      console.error("Appwrite uploadFile:", error);
+      return null;
     }
+  }
 
+  async deleteFile(fileId) {
+    if (!fileId) return false;
+    try {
+      await this.storage.deleteFile(conf.appwritebucketid, fileId);
+      return true;
+    } catch (error) {
+      console.error("Appwrite deleteFile:", error);
+      return false;
+    }
+  }
+
+  getFilePreview(fileId) {
+    if (!fileId) return "";
+    return this.storage.getFilePreview(conf.appwritebucketid, fileId);
+  }
 }
 
-
-async deleteFile(fileID){
-   try {
-    await this.bucket.deleteFile(
-        conf.appwritebucketid,
-        fileID
-    )
-    return true 
-    
-   } catch (error) {
-    console.log("Appwrite services :: deleteFile", error)
-   }
-   return false
-}
-
-getFilePreview(fileID){
-    return this.bucket.getFilePreview(
-        conf.appwritebucketid,
-        fileID
-    )
-}
-}
-
-Service.Client = new Client();
-export default Service;
+const appwriteService = new AppwriteService();
+export default appwriteService;

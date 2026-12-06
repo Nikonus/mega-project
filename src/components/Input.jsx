@@ -1,22 +1,28 @@
-import React , {useId} from 'react'
+import React, { useId } from "react";
 
+const Input = React.forwardRef(function Input(
+  { label, type = "text", className = "", id, ...props },
+  ref
+) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
 
-const Input = React.forwardRef(function Input({
-    label,
-    type="text"
-    ,className="",
-    ...props
-}, ref){
-    return (
-        <div className='w-full'>
-            {label && <label className='inline-block mb-1 pl-1' htmlFor='props.id'> {label} </label>}
-            <input type={type}
-            className={`px-3 py-2 rounded-lg bg-white , text-black outline-none focus:bg-gray-50 duration-200 border border-gray-200 w-full ${className}`}
-            ref={ref}
-            {...props}
-            id={id} />
-        </div>
-    )
-})
+  return (
+    <div className="w-full">
+      {label && (
+        <label className="mb-1 block text-sm font-medium text-slate-700" htmlFor={inputId}>
+          {label}
+        </label>
+      )}
+      <input
+        id={inputId}
+        ref={ref}
+        type={type}
+        className={`w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100 ${className}`}
+        {...props}
+      />
+    </div>
+  );
+});
 
-export default Input
+export default Input;
